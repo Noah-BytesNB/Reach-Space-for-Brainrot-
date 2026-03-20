@@ -1,0 +1,213 @@
+--// OPEN / CLOSE BUTTON
+local ToggleGui = Instance.new("ScreenGui")
+local OpenBtn = Instance.new("TextButton")
+
+ToggleGui.Parent = game.CoreGui
+
+OpenBtn.Parent = ToggleGui
+OpenBtn.Size = UDim2.new(0, 100, 0, 35)
+OpenBtn.Position = UDim2.new(0, 10, 0.5, -20)
+OpenBtn.Text = "OPEN"
+OpenBtn.BackgroundColor3 = Color3.fromRGB(0,170,0)
+OpenBtn.TextColor3 = Color3.fromRGB(255,255,255)
+
+--// MAIN GUI
+local ScreenGui = Instance.new("ScreenGui")
+local Frame = Instance.new("Frame")
+local Title = Instance.new("TextLabel")
+
+ScreenGui.Parent = game.CoreGui
+ScreenGui.Enabled = false
+
+Frame.Parent = ScreenGui
+Frame.Size = UDim2.new(0, 320, 0, 460)
+Frame.Position = UDim2.new(0.5, -160, 0.5, -230)
+Frame.BackgroundColor3 = Color3.fromRGB(25,25,25)
+Frame.Active = true
+Frame.Draggable = true
+
+Title.Parent = Frame
+Title.Size = UDim2.new(1, 0, 0, 30)
+Title.Text = "NoahBytes Hub"
+Title.TextColor3 = Color3.fromRGB(255,255,255)
+Title.BackgroundTransparency = 1
+
+--// TOGGLE
+OpenBtn.MouseButton1Click:Connect(function()
+    ScreenGui.Enabled = not ScreenGui.Enabled
+    OpenBtn.Text = ScreenGui.Enabled and "CLOSE" or "OPEN"
+    OpenBtn.BackgroundColor3 = ScreenGui.Enabled and Color3.fromRGB(170,0,0) or Color3.fromRGB(0,170,0)
+end)
+
+--// SERVICES
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Events = ReplicatedStorage:WaitForChild("Events")
+
+local PurchaseJump = Events:WaitForChild("PurchaseJump")
+local RequestRebirth = Events:WaitForChild("RequestRebirth")
+local RequestSlotUpgrade = Events:WaitForChild("RequestSlotUpgrade")
+
+local player = game.Players.LocalPlayer
+
+--// VARIABLES
+local autoJump = false
+local autoRebirth = false
+local autoUpgrade = false
+local autoCash = false
+local autoDestroy = false
+
+--// BUTTON MAKER
+local function makeButton(text, y)
+    local btn = Instance.new("TextButton")
+    btn.Parent = Frame
+    btn.Size = UDim2.new(0, 280, 0, 35)
+    btn.Position = UDim2.new(0.5, -140, 0, y)
+    btn.Text = text
+    btn.BackgroundColor3 = Color3.fromRGB(170,0,0)
+    btn.TextColor3 = Color3.fromRGB(255,255,255)
+    return btn
+end
+
+--// BUTTONS
+local JumpBtn = makeButton("Auto Jump: OFF", 40)
+local RebirthBtn = makeButton("Auto Rebirth: OFF", 80)
+local UpgradeBtn = makeButton("Auto Upgrade: OFF", 120)
+local CashBtn = makeButton("Auto Cash: OFF", 160)
+local DestroyBtn = makeButton("Destroy VIP: OFF", 200)
+
+--// AUTO JUMP
+JumpBtn.MouseButton1Click:Connect(function()
+    autoJump = not autoJump
+    JumpBtn.Text = "Auto Jump: " .. (autoJump and "ON" or "OFF")
+    JumpBtn.BackgroundColor3 = autoJump and Color3.fromRGB(0,170,0) or Color3.fromRGB(170,0,0)
+
+    if autoJump then
+        task.spawn(function()
+            while autoJump do
+                PurchaseJump:FireServer(10)
+                task.wait(1)
+            end
+        end)
+    end
+end)
+
+--// AUTO REBIRTH
+RebirthBtn.MouseButton1Click:Connect(function()
+    autoRebirth = not autoRebirth
+    RebirthBtn.Text = "Auto Rebirth: " .. (autoRebirth and "ON" or "OFF")
+    RebirthBtn.BackgroundColor3 = autoRebirth and Color3.fromRGB(0,170,0) or Color3.fromRGB(170,0,0)
+
+    if autoRebirth then
+        task.spawn(function()
+            while autoRebirth do
+                RequestRebirth:FireServer()
+                task.wait(2)
+            end
+        end)
+    end
+end)
+
+--// AUTO UPGRADE
+UpgradeBtn.MouseButton1Click:Connect(function()
+    autoUpgrade = not autoUpgrade
+    UpgradeBtn.Text = "Auto Upgrade: " .. (autoUpgrade and "ON" or "OFF")
+    UpgradeBtn.BackgroundColor3 = autoUpgrade and Color3.fromRGB(0,170,0) or Color3.fromRGB(170,0,0)
+
+    if autoUpgrade then
+        task.spawn(function()
+            while autoUpgrade do
+                for f = 1, 3 do
+                    for s = 1, 10 do
+                        RequestSlotUpgrade:FireServer("Floor"..f, "Slot"..s)
+                        task.wait(0.3)
+                    end
+                end
+                task.wait(1)
+            end
+        end)
+    end
+end)
+
+--// AUTO CASH
+CashBtn.MouseButton1Click:Connect(function()
+    autoCash = not autoCash
+    CashBtn.Text = "Auto Cash: " .. (autoCash and "ON" or "OFF")
+    CashBtn.BackgroundColor3 = autoCash and Color3.fromRGB(0,170,0) or Color3.fromRGB(170,0,0)
+
+    if autoCash then
+        task.spawn(function()
+            while autoCash do
+                for _, plot in pairs(workspace:GetChildren()) do
+                    if plot.Name:find("Plot_") then
+                        for f = 1, 3 do
+                            local floor = plot:FindFirstChild("Floor"..f)
+                            if floor and floor:FindFirstChild("Slots") then
+                                for s = 1, 10 do
+                                    local slot = floor.Slots:FindFirstChild("Slot"..s)
+                                    if slot and slot:FindFirstChild("CollectTouch") then
+                                        firetouchinterest(player.Character.HumanoidRootPart, slot.CollectTouch, 0)
+                                        firetouchinterest(player.Character.HumanoidRootPart, slot.CollectTouch, 1)
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+                task.wait(1)
+            end
+        end)
+    end
+end)
+
+--// AUTO DESTROY VIP
+DestroyBtn.MouseButton1Click:Connect(function()
+    autoDestroy = not autoDestroy
+    DestroyBtn.Text = "Destroy VIP: " .. (autoDestroy and "ON" or "OFF")
+    DestroyBtn.BackgroundColor3 = autoDestroy and Color3.fromRGB(0,170,0) or Color3.fromRGB(170,0,0)
+
+    if autoDestroy then
+        task.spawn(function()
+            while autoDestroy do
+                local vip = workspace:FindFirstChild("VIP")
+                if vip then
+                    for _, v in pairs(vip:GetDescendants()) do
+                        pcall(function()
+                            v:Destroy()
+                        end)
+                    end
+                end
+                task.wait(2)
+            end
+        end)
+    end
+end)
+
+--// TELEPORT FUNCTION
+local function teleportTo(zone)
+    local char = player.Character
+    if char and char:FindFirstChild("HumanoidRootPart") then
+        char.HumanoidRootPart.CFrame = zone.CFrame + Vector3.new(0,5,0)
+    end
+end
+
+--// TELEPORT BUTTONS
+for i = 1, 8 do
+    local btn = Instance.new("TextButton")
+    btn.Parent = Frame
+    btn.Size = UDim2.new(0, 135, 0, 30)
+
+    local row = math.floor((i-1)/2)
+    local col = (i-1)%2
+
+    btn.Position = UDim2.new(0, 10 + (col * 155), 0, 240 + (row * 35))
+    btn.Text = "Zone " .. i
+    btn.BackgroundColor3 = Color3.fromRGB(40,40,40)
+    btn.TextColor3 = Color3.fromRGB(255,255,255)
+
+    btn.MouseButton1Click:Connect(function()
+        local zone = workspace:FindFirstChild("ItemSpawns") and workspace.ItemSpawns:FindFirstChild(tostring(i))
+        if zone then
+            teleportTo(zone)
+        end
+    end)
+end
